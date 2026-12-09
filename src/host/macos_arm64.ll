@@ -345,51 +345,55 @@ kernel:
   ret i32 128
 }
 
+; Darwin returns a BSD syscall's second result in x1 and writes it even where
+; x1 carried an argument, so it is read-write there and clobbered elsewhere.
+; Leaving it undeclared lets a caller keep a live value in x1 across a syscall
+; and read back zero: in_map's mapped size reached j_pipeline_start this way.
 define internal i64 @__mtrt_darwin_syscall0(i64 %nr) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $1\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},r,~{x16},~{memory},~{cc}"(i64 %nr)
+  %r = call i64 asm sideeffect "mov x16, $1\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},r,~{x1},~{x16},~{memory},~{cc}"(i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall1(i64 %nr, i64 %a0) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $2\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %nr)
+  %r = call i64 asm sideeffect "mov x16, $2\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall2(i64 %nr, i64 %a0, i64 %a1) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $3\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},{x1},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %nr)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, $3\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall3(i64 %nr, i64 %a0, i64 %a1, i64 %a2) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $4\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},{x1},{x2},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %nr)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, $4\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,{x2},r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall4(i64 %nr, i64 %a0, i64 %a1, i64 %a2, i64 %a3) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $5\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},{x1},{x2},{x3},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %nr)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, $5\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,{x2},{x3},r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall5(i64 %nr, i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $6\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},{x1},{x2},{x3},{x4},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4, i64 %nr)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, $6\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,{x2},{x3},{x4},r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
 
 define internal i64 @__mtrt_darwin_syscall6(i64 %nr, i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4, i64 %a5) {
 entry:
-  %r = call i64 asm sideeffect "mov x16, $7\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},{x1},{x2},{x3},{x4},{x5},r,~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4, i64 %a5, i64 %nr)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, $7\0A svc #0x80\0A b.cc 1f\0A neg x0, x0\0A1:", "={x0},{x0},r,{x2},{x3},{x4},{x5},r,~{x1},~{x16},~{memory},~{cc}"(i64 %a0, i64 %a1, i64 %a2, i64 %a3, i64 %a4, i64 %a5, i64 %nr)
   %target = call i64 @__mtrt_darwin_result_to_target(i64 %r)
   ret i64 %target
 }
@@ -4229,6 +4233,38 @@ children_done:
 
 done:
   ret i64 %elapsed_ticks
+}
+
+; hw.ncpu, sysctl's CTL_HW (6) and HW_NCPU (3): the processors the kernel
+; runs on, which is what a program choosing a number of workers wants. The
+; syscall helper passes its arguments as i64, so the pointers are converted
+; here.
+define hidden i64 @__mtrt_host_cpu_count() {
+entry:
+  %mib = alloca [2 x i32], align 4
+  %value = alloca i32, align 4
+  %length = alloca i64, align 8
+  store i32 6, ptr %mib, align 4
+  %hw_ncpu = getelementptr [2 x i32], ptr %mib, i64 0, i64 1
+  store i32 3, ptr %hw_ncpu, align 4
+  store i32 0, ptr %value, align 4
+  store i64 4, ptr %length, align 8
+  %mibaddr = ptrtoint ptr %mib to i64
+  %valueaddr = ptrtoint ptr %value to i64
+  %lengthaddr = ptrtoint ptr %length to i64
+  %r = call i64 @__mtrt_darwin_syscall6(i64 202, i64 %mibaddr, i64 2, i64 %valueaddr, i64 %lengthaddr, i64 0, i64 0)
+  %failed = icmp slt i64 %r, 0
+  br i1 %failed, label %none, label %check
+check:
+  %written = load i64, ptr %length, align 8
+  %int_written = icmp eq i64 %written, 4
+  br i1 %int_written, label %count, label %none
+count:
+  %cpus = load i32, ptr %value, align 4
+  %cpus64 = sext i32 %cpus to i64
+  ret i64 %cpus64
+none:
+  ret i64 0
 }
 
 define hidden i64 @__mtrt_host_utimes(ptr %path, ptr %times) {

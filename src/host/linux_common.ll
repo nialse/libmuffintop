@@ -7,6 +7,13 @@ declare i8 @__mtrt_common_dtype(i8)
 declare i64 @__mtrt_name_len_bounded(ptr, i64)
 declare void @__mtrt_store_dent64(ptr, i64, i64, i8, ptr, i64)
 
+; Linux programs count processors from sysfs, which a host layer does not
+; read, so there is no count to report here.
+define hidden i64 @__mtrt_host_cpu_count() {
+entry:
+  ret i64 0
+}
+
 define hidden i64 @__mtrt_linux_open_flags_to_native(i64 %target) {
 entry:
   %access = and i64 %target, 3
