@@ -401,32 +401,32 @@ entry:
 define internal i64 @__mtrt_darwin_clock_sleep_trap(i64 %clock, i64 %sleep_type, i64 %sec, i64 %nsec, ptr %rem) {
 entry:
   %rem_i = ptrtoint ptr %rem to i64
-  %r = call i64 asm sideeffect "mov x16, #-62\0A svc #0x80", "={x0},{x0},{x1},{x2},{x3},{x4},~{x16},~{memory},~{cc}"(i64 %clock, i64 %sleep_type, i64 %sec, i64 %nsec, i64 %rem_i)
+  %r = call i64 asm sideeffect "mov x1, $2\0A mov x16, #-62\0A svc #0x80", "={x0},{x0},r,{x2},{x3},{x4},~{x1},~{x16},~{memory},~{cc}"(i64 %clock, i64 %sleep_type, i64 %sec, i64 %nsec, i64 %rem_i)
   ret i64 %r
 }
 
 define internal i64 @__mtrt_darwin_abstime_trap() {
 entry:
-  %r = call i64 asm sideeffect "mov x16, #-3\0A svc #0x80", "={x0},~{x16},~{memory},~{cc}"()
+  %r = call i64 asm sideeffect "mov x16, #-3\0A svc #0x80", "={x0},~{x1},~{x16},~{memory},~{cc}"()
   ret i64 %r
 }
 
 define internal i64 @__mtrt_darwin_continuous_time_trap() {
 entry:
-  %r = call i64 asm sideeffect "mov x16, #-4\0A svc #0x80", "={x0},~{x16},~{memory},~{cc}"()
+  %r = call i64 asm sideeffect "mov x16, #-4\0A svc #0x80", "={x0},~{x1},~{x16},~{memory},~{cc}"()
   ret i64 %r
 }
 
 define internal i64 @__mtrt_darwin_timebase_info_trap(ptr %info) {
 entry:
   %info_i = ptrtoint ptr %info to i64
-  %r = call i64 asm sideeffect "mov x16, #-89\0A svc #0x80", "={x0},{x0},~{x16},~{memory},~{cc}"(i64 %info_i)
+  %r = call i64 asm sideeffect "mov x16, #-89\0A svc #0x80", "={x0},{x0},~{x1},~{x16},~{memory},~{cc}"(i64 %info_i)
   ret i64 %r
 }
 
 define internal i64 @__mtrt_darwin_swtch_trap() {
 entry:
-  %r = call i64 asm sideeffect "mov x16, #-60\0A svc #0x80", "={x0},~{x16},~{memory},~{cc}"()
+  %r = call i64 asm sideeffect "mov x16, #-60\0A svc #0x80", "={x0},~{x1},~{x16},~{memory},~{cc}"()
   ret i64 %r
 }
 
