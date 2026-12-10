@@ -7,10 +7,72 @@ declare i8 @__mtrt_common_dtype(i8)
 declare i64 @__mtrt_name_len_bounded(ptr, i64)
 declare void @__mtrt_store_dent64(ptr, i64, i64, i8, ptr, i64)
 
-; Linux programs count processors from sysfs, which a host layer does not
-; read, so there is no count to report here.
+declare i64 @__mtrt_host_open(ptr, i64, i64)
+declare i64 @__mtrt_host_read(i64, ptr, i64)
+declare i64 @__mtrt_host_close(i64)
+
+@linux_cpu_online = private constant [31 x i8] c"/sys/devices/system/cpu/online\00"
+
+; The Linux online CPU list is a newline-terminated list of numbers and
+; inclusive ranges. Decline to count a truncated or unavailable list.
 define hidden i64 @__mtrt_host_cpu_count() {
 entry:
+  %buf = alloca [256 x i8], align 1
+  %fd = call i64 @__mtrt_host_open(ptr @linux_cpu_online, i64 0, i64 0)
+  %bad = icmp slt i64 %fd, 0
+  br i1 %bad, label %unavailable, label %readit
+readit:
+  %n = call i64 @__mtrt_host_read(i64 %fd, ptr %buf, i64 256)
+  %closed = call i64 @__mtrt_host_close(i64 %fd)
+  %empty = icmp slt i64 %n, 1
+  %full = icmp eq i64 %n, 256
+  %incomplete = or i1 %empty, %full
+  br i1 %incomplete, label %unavailable, label %newline
+newline:
+  %last = sub i64 %n, 1
+  %end = getelementptr i8, ptr %buf, i64 %last
+  %byteend = load i8, ptr %end
+  %complete = icmp eq i8 %byteend, 10
+  br i1 %complete, label %parse, label %unavailable
+parse:
+  br label %loop
+loop:
+  %i = phi i64 [ 0, %parse ], [ %inext, %next ]
+  %cur = phi i64 [ 0, %parse ], [ %curnext, %next ]
+  %lo = phi i64 [ -1, %parse ], [ %lonext, %next ]
+  %total = phi i64 [ 0, %parse ], [ %totalnext, %next ]
+  %more = icmp slt i64 %i, %n
+  br i1 %more, label %byte, label %finish
+byte:
+  %p = getelementptr i8, ptr %buf, i64 %i
+  %c = load i8, ptr %p
+  %d = sub i8 %c, 48
+  %digit = icmp ult i8 %d, 10
+  %dash = icmp eq i8 %c, 45
+  %dd = zext i8 %d to i64
+  %c10 = mul i64 %cur, 10
+  %withdigit = add i64 %c10, %dd
+  ; A dash starts a range at the number so far; anything else ends a range.
+  %endrange = or i1 %digit, %dash
+  %closes = xor i1 %endrange, true
+  %start = select i1 %dash, i64 %cur, i64 %lo
+  %haslo = icmp sge i64 %lo, 0
+  %from = select i1 %haslo, i64 %lo, i64 %cur
+  %span0 = sub i64 %cur, %from
+  %span = add i64 %span0, 1
+  %added = add i64 %total, %span
+  %totalnext = select i1 %closes, i64 %added, i64 %total
+  %lonext0 = select i1 %closes, i64 -1, i64 %start
+  %lonext = select i1 %digit, i64 %lo, i64 %lonext0
+  %cursep = select i1 %digit, i64 %withdigit, i64 0
+  %curnext = select i1 %dash, i64 0, i64 %cursep
+  br label %next
+next:
+  %inext = add i64 %i, 1
+  br label %loop
+finish:
+  ret i64 %total
+unavailable:
   ret i64 0
 }
 
