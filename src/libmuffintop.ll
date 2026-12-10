@@ -86,6 +86,7 @@
 @mtrt_errno_EOWNERDEAD = constant i32 130, align 4
 @mtrt_errno_ENOTRECOVERABLE = constant i32 131, align 4
 
+declare i64 @__mtrt_host_cpu_count()
 declare i64 @__mtrt_host_getpid()
 declare i64 @__mtrt_host_getppid()
 declare i64 @__mtrt_host_getuid()
@@ -484,6 +485,16 @@ entry:
   %is_removedir = icmp eq i32 %flags, 512
   %ok = or i1 %is_zero, %is_removedir
   ret i1 %ok
+}
+
+; Return the number of online processors, or zero when unavailable.
+define i32 @mtrt_online_cpu_count() {
+entry:
+  %count = call i64 @__mtrt_host_cpu_count()
+  %inrange = icmp ule i64 %count, 2147483647
+  %narrow = trunc i64 %count to i32
+  %result = select i1 %inrange, i32 %narrow, i32 0
+  ret i32 %result
 }
 
 define i32 @getpid() {

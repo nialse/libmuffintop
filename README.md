@@ -117,6 +117,10 @@ Public code calls the functions defined by `src/libmuffintop.ll`; it does not
 call private `__mtrt_host_*` symbols. Host layers translate target flags,
 signals, clocks, structures, and error values to their native kernel forms.
 
+`i32 @mtrt_online_cpu_count()` returns the number of online processors, or
+zero when the host cannot supply a count. Linux reads the online CPU list
+from sysfs. macOS queries the kernel with sysctl.
+
 The repository contains the runtime source history, a short project
 description, and the MIT license.
 
